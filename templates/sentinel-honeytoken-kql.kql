@@ -1,0 +1,40 @@
+// Microsoft Sentinel — KQL Analytics Rule Templates for Enterprise Honeytokens
+// Schedule: Run every 5 minutes, lookback 5 minutes; Severity: High
+// Wire to a Sentinel Automation Rule / Logic App for host isolation & P1 paging.
+
+// -----------------------------------------------------------------------------
+// 1. Azure Key Vault Honeytoken Secret Access
+// Prerequisite: Key Vault Diagnostic Settings -> AuditEvent -> Log Analytics
+// -----------------------------------------------------------------------------
+let CanaryVaults = dynamic(["kv-canary-prod-01"]);
+let CanarySecretPrefixes = dynamic(["canary-", "prod-llm-backup-", "erp-master-"]);
+AzureDiagnostics
+| where ResourceProvider == "MICROSOFT.KEYVAULT"
+| where OperationName in ("SecretGet", "SecretList", "KeyGet", "CertificateGet")
+| where Resource in~ (CanaryVaults) or id_s has_any (CanarySecretPrefixes)
+| project
+    TimeGenerated,
+    VaultName = Resource,
+    OperationName,
+    SecretId = id_s,
+    CallerIPAddress,
+    CallerObjectId = identity_claim_oid_g,
+    CallerUPN = identity_claim_upn_s,
+    UserAgent = requestUri_s,
+    ResultType;
+
+// -----------------------------------------------------------------------------
+// 2. Entra ID Decoy Account / Workload Identity Sign-In Attempt
+// -----------------------------------------------------------------------------
+// let HoneytokenUPNs = dynamic(["svc-backup-prod@contoso.com", "adm-sql-migrate@contoso.com"]);
+// SigninLogs
+// | where UserPrincipalName in~ (HoneytokenUPNs)
+// | project TimeGenerated, UserPrincipalName, IPAddress, AppDisplayName, Location, ResultType, ResultDescription, UserAgent;
+
+// -----------------------------------------------------------------------------
+// 3. Microsoft Defender for Identity (MDI) Honeytoken Alerts (Correlated)
+// -----------------------------------------------------------------------------
+// SecurityAlert
+// | where ProductName == "Microsoft Defender for Identity"
+// | where AlertName has "honeytoken" or Description has "honeytoken"
+// | project TimeGenerated, AlertName, AlertSeverity, CompromisedEntity, Entities, Description;

@@ -1,0 +1,32 @@
+# Google Cloud Logging — Log Router Sink Filter for Honeytokens
+#
+# PREREQUISITE (CRITICAL):
+# Cloud Audit "Data Access" logs (ADMIN_READ, DATA_READ) are OFF by default
+# for almost all GCP services (except BigQuery). Enable Data Access audit logs
+# on your canary project and on Secret Manager / Cloud Storage before relying
+# on secret or bucket read alerts.
+#
+# Route this sink to a Pub/Sub topic -> Cloud Function / Eventarc (for automated
+# GCE quarantine + Token Registry lookup) and/or Google SecOps (Chronicle).
+
+(
+  # 1. Any API call authenticated by a zero-privilege canary Service Account
+  logName:"cloudaudit.googleapis.com"
+  AND protoPayload.authenticationInfo.principalEmail=~"^canary-.*@<CANARY_PROJECT_ID>\.iam\.gserviceaccount\.com$"
+)
+OR
+(
+  # 2. Any read of a decoy Secret Manager secret value
+  logName:"cloudaudit.googleapis.com%2Fdata_access"
+  AND protoPayload.serviceName="secretmanager.googleapis.com"
+  AND protoPayload.methodName="google.cloud.secretmanager.v1.SecretManagerService.AccessSecretVersion"
+  AND protoPayload.resourceName=~"projects/.*/secrets/canary-.*"
+)
+OR
+(
+  # 3. Any read of a decoy Cloud Storage bucket object
+  logName:"cloudaudit.googleapis.com%2Fdata_access"
+  AND protoPayload.serviceName="storage.googleapis.com"
+  AND protoPayload.methodName="storage.objects.get"
+  AND protoPayload.resourceName=~"projects/_/buckets/canary-.*"
+)

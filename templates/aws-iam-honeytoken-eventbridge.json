@@ -1,0 +1,44 @@
+{
+  "_comment": "Reference template: (1) Explicit Deny-All IAM Policy for AWS canary users, and (2) Amazon EventBridge rule pattern to detect any API call made by a canary IAM user or AccessKey across CloudTrail.",
+  "canary_iam_inline_policy": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Sid": "ExplicitDenyAllForHoneytoken",
+        "Effect": "Deny",
+        "Action": "*",
+        "Resource": "*"
+      }
+    ]
+  },
+  "eventbridge_rule_pattern": {
+    "source": [
+      "aws.sts",
+      "aws.iam",
+      "aws.s3",
+      "aws.ec2",
+      "aws.secretsmanager",
+      "aws.bedrock"
+    ],
+    "detail-type": [
+      "AWS API Call via CloudTrail"
+    ],
+    "detail": {
+      "userIdentity": {
+        "type": [
+          "IAMUser"
+        ],
+        "userName": [
+          {
+            "prefix": "canary-"
+          }
+        ]
+      }
+    }
+  },
+  "notes": [
+    "Deploy the canary IAM users in a dedicated, empty canary AWS account with a multi-region CloudTrail trail enabled.",
+    "For broader catch-all detection regardless of AWS service, omit the 'source' filter or match on detail.userIdentity.accessKeyId via CloudTrail -> CloudWatch Logs / SIEM.",
+    "Route EventBridge target to an AWS Lambda function that queries your Token Registry (accessKeyId -> instance_id) and triggers automated VM quarantine + P1 SOC escalation."
+  ]
+}

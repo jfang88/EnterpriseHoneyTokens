@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jfang88/EnterpriseHoneyTokens/templates/token-inventory-schema.json",
+  "title": "Enterprise Honeytoken Registry Entry",
+  "description": "Maps every unique honeytoken to its exact host, placement path, owner, and automated containment policy for instant attribution.",
+  "type": "object",
+  "required": [
+    "token_id",
+    "token_type",
+    "cloud_provider",
+    "target_hostname",
+    "target_instance_id",
+    "placement_path",
+    "auto_containment_mode",
+    "status",
+    "owner_team",
+    "deployed_at"
+  ],
+  "properties": {
+    "token_id": {
+      "type": "string",
+      "description": "Public identifier logged by cloud audit trails (e.g., AWS AccessKeyId AKIA..., GCP SA email, RAM AccessKeyId, Entra AppId). NEVER store the secret value here."
+    },
+    "token_type": {
+      "type": "string",
+      "enum": [
+        "aws_iam_access_key",
+        "gcp_sa_key",
+        "azure_keyvault_secret",
+        "entra_decoy_account",
+        "ad_mdi_honeytoken",
+        "alibaba_ram_access_key",
+        "llm_api_key_canary",
+        "refusal_string_hook",
+        "ssh_canary_lure",
+        "document_canary"
+      ]
+    },
+    "cloud_provider": {
+      "type": "string",
+      "enum": ["aws", "azure", "gcp", "alibaba", "on_prem", "multi_cloud"]
+    },
+    "canary_account_or_project": {
+      "type": "string",
+      "description": "Isolated canary AWS account ID, GCP project ID, Azure subscription ID, or Alibaba Cloud account ID."
+    },
+    "target_hostname": {
+      "type": "string",
+      "description": "Exact hostname where this unique token is planted."
+    },
+    "target_instance_id": {
+      "type": "string",
+      "description": "Cloud VM instance ID (e.g., i-0abc123, GCE instance URI, Azure VM resource ID, Alibaba ECS ID) used by automated containment playbooks."
+    },
+    "vpc_or_network": {
+      "type": "string"
+    },
+    "placement_path": {
+      "type": "string",
+      "description": "Exact file path or secret store path (e.g., /home/ubuntu/.aws/credentials or /opt/litellm/.env)."
+    },
+    "asset_criticality": {
+      "type": "string",
+      "enum": ["tier0_crown_jewel", "internet_facing", "ai_gateway", "internal_prod", "staging_dev"]
+    },
+    "auto_containment_mode": {
+      "type": "string",
+      "enum": ["auto_isolate", "notify_and_approve", "alert_only"]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["active", "retired", "triggered"]
+    },
+    "owner_team": {
+      "type": "string"
+    },
+    "deployed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_validated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}
