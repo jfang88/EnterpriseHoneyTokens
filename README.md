@@ -52,6 +52,8 @@ No single hyperscaler delivers a universal, cross-cloud honeytoken SaaS. Enterpr
 | Document / Path | Audience | Purpose |
 | :--- | :--- | :--- |
 | [`README.md`](./README.md) | Executives, CISO, Leadership | Executive summary, strategic rationale, multi-cloud matrix, and program principles. |
+| [`deliverables/Enterprise_Honeytoken_Strategy.pptx`](./deliverables/Enterprise_Honeytoken_Strategy.pptx) | Executives, Board, Architects | Editable 12-slide widescreen PowerPoint deck covering architecture, multi-cloud matrix, open-source/free/commercial options, and 90-day roadmap. |
+| [`deliverables/Enterprise_Honeytoken_Architecture_and_Options.pdf`](./deliverables/Enterprise_Honeytoken_Architecture_and_Options.pdf) | Executives, CISO, SecOps | 7-page executive & technical PDF brief summarizing reference architecture, open-source/free/commercial options, Build vs. Buy, and rollout KPIs. |
 | [`docs/enterprise-architecture.md`](./docs/enterprise-architecture.md) | Security Architects, SOC Leads | End-to-end architecture, 5-tier token taxonomy (including post-ARTEX AI/LLM lures), attribution model, and automated containment design. |
 | [`docs/cloud-playbooks.md`](./docs/cloud-playbooks.md) | Cloud Security & Platform Engineers | Step-by-step implementation patterns and gotchas for Microsoft/Azure, AWS, GCP, and Alibaba Cloud. |
 | [`docs/rollout-roadmap.md`](./docs/rollout-roadmap.md) | Program Managers, SecOps | Phased 30/60/90-day enterprise rollout plan, governance, red-team validation, and KPIs. |
