@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/jfang88/EnterpriseHoneyTokens/templates/token-inventory-schema.json",
   "title": "Enterprise Honeytoken Registry Entry",
-  "description": "Maps every unique honeytoken to its exact host, placement path, owner, and automated containment policy for instant attribution.",
+  "description": "Maps every unique 7-layer honeytoken or canary to its exact host/surface, callback plane, owner, and safeguarded containment policy for instant attribution.",
   "type": "object",
   "required": [
     "token_id",
@@ -19,7 +19,7 @@
   "properties": {
     "token_id": {
       "type": "string",
-      "description": "Public identifier logged by cloud audit trails (e.g., AWS AccessKeyId AKIA..., GCP SA email, RAM AccessKeyId, Entra AppId). NEVER store the secret value here."
+      "description": "Public identifier logged by cloud audit trails, edge WAF, DB audit, or IdP logs (e.g., AWS AccessKeyId AKIA..., GCP SA email, OIDC client_id, DB canary row ID, decoy route path). NEVER store the secret value here."
     },
     "token_type": {
       "type": "string",
@@ -29,8 +29,14 @@
         "azure_keyvault_secret",
         "entra_decoy_account",
         "ad_mdi_honeytoken",
+        "oidc_oauth_client_canary",
         "alibaba_ram_access_key",
+        "web_js_route_breadcrumb",
+        "db_bola_canary_row",
+        "iis_webconfig_canary",
+        "bmc_mgmt_decoy_listener",
         "llm_api_key_canary",
+        "mcp_config_canary",
         "refusal_string_hook",
         "ssh_canary_lure",
         "document_canary"
@@ -38,26 +44,36 @@
     },
     "cloud_provider": {
       "type": "string",
-      "enum": ["aws", "azure", "gcp", "alibaba", "on_prem", "multi_cloud"]
+      "enum": ["aws", "azure", "gcp", "alibaba", "private_cloud", "on_prem", "multi_cloud"]
+    },
+    "callback_plane": {
+      "type": "string",
+      "description": "Telemetry delivery path used by this canary so egress-locked DMZs never silently drop external webhook callbacks.",
+      "enum": [
+        "cloud_control_plane",
+        "internal_siem_collector",
+        "edge_waf_log",
+        "llm_gateway_hook"
+      ]
     },
     "canary_account_or_project": {
       "type": "string",
-      "description": "Isolated canary AWS account ID, GCP project ID, Azure subscription ID, or Alibaba Cloud account ID."
+      "description": "Isolated canary AWS account ID, GCP project ID, Azure subscription ID, Alibaba Cloud account ID, or IdP realm."
     },
     "target_hostname": {
       "type": "string",
-      "description": "Exact hostname where this unique token is planted."
+      "description": "Exact hostname, DB cluster, or web VIP where this unique token is planted."
     },
     "target_instance_id": {
       "type": "string",
-      "description": "Cloud VM instance ID (e.g., i-0abc123, GCE instance URI, Azure VM resource ID, Alibaba ECS ID) used by automated containment playbooks."
+      "description": "Cloud VM instance ID, DB identifier, or CMDB CI ID used by automated containment playbooks."
     },
     "vpc_or_network": {
       "type": "string"
     },
     "placement_path": {
       "type": "string",
-      "description": "Exact file path or secret store path (e.g., /home/ubuntu/.aws/credentials or /opt/litellm/.env)."
+      "description": "Exact file path, secret store path, JS route, DB table, or management VLAN (e.g., /home/ubuntu/.aws/credentials or /opt/litellm/.env)."
     },
     "asset_criticality": {
       "type": "string",
@@ -66,6 +82,15 @@
     "auto_containment_mode": {
       "type": "string",
       "enum": ["auto_isolate", "notify_and_approve", "alert_only"]
+    },
+    "containment_safeguard_class": {
+      "type": "string",
+      "description": "Circuit-breaker class protecting payment/settlement rails (e.g., SWIFT), Domain Controllers, core IdPs, and CDN edge proxies from self-inflicted DoS.",
+      "enum": [
+        "standard_auto_isolate",
+        "protected_rail_token_revoke_only",
+        "tier0_infra_manual_gate"
+      ]
     },
     "status": {
       "type": "string",

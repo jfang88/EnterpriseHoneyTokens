@@ -1,6 +1,8 @@
 // Microsoft Sentinel — KQL Analytics Rule Templates for Enterprise Honeytokens
 // Schedule: Run every 5 minutes, lookback 5 minutes; Severity: High
-// Wire to a Sentinel Automation Rule / Logic App for host isolation & P1 paging.
+// Wire to a Sentinel Automation Rule / Logic App for reversible host isolation & P1 paging.
+// GUARDRAIL: Cross-check Critical-Rail Allowlist & Approved-Test Register before isolation;
+// keep any Agentic SOC / Copilot triage strictly read-only.
 
 // -----------------------------------------------------------------------------
 // 1. Azure Key Vault Honeytoken Secret Access
@@ -38,3 +40,42 @@ AzureDiagnostics
 // | where ProductName == "Microsoft Defender for Identity"
 // | where AlertName has "honeytoken" or Description has "honeytoken"
 // | project TimeGenerated, AlertName, AlertSeverity, CompromisedEntity, Entities, Description;
+
+// -----------------------------------------------------------------------------
+// 4. Layer 1 — Edge / WAF Decoy Route Breadcrumb Hit (CDN + On-Prem WAF Safe)
+// Prerequisite: Akamai DataStream 2 / Edge logs or F5 HSL forwarded to CommonSecurityLog
+// NOTE: Extract True-Client-IP / X-Forwarded-For; NEVER trigger L3 IP Shun on CDN proxy IPs.
+// -----------------------------------------------------------------------------
+// let CanaryWebPaths = dynamic(["/internal/debug-metrics", "/api/v1/admin/export-snapshot", "/_debug/machinekey-check"]);
+// CommonSecurityLog
+// | where DeviceVendor in ("Akamai", "F5")
+// | where RequestURL has_any (CanaryWebPaths)
+// | extend RealClientIP = coalesce(RequestClientApplication, SourceIP)
+// | project TimeGenerated, DeviceVendor, RealClientIP, SourceIP, RequestMethod, RequestURL, RequestContext, DeviceAction;
+
+// -----------------------------------------------------------------------------
+// 5. Layer 2 — Production Database BOLA / IDOR Canary Row Query Detection
+// Prerequisite: Oracle / DB2 / SQL / App API gateway audit logs streamed to Sentinel
+// -----------------------------------------------------------------------------
+// let CanaryRecordIDs = dynamic(["99999001", "99999002", "00000000-dead-beef-0000-000000000001"]);
+// AppTraces
+// | where Message has_any (CanaryRecordIDs) or Properties has_any (CanaryRecordIDs)
+// | project TimeGenerated, AppRoleName, OperationName, Message, Properties;
+
+// -----------------------------------------------------------------------------
+// 6. Layer 3 — Multi-IdP Decoy OAuth2/OIDC Client Auth (Entra + Keycloak + ForgeRock)
+// GUARDRAIL: On trigger, DISABLE (do not delete) the compromised/decoy OAuth client to preserve audit trails.
+// -----------------------------------------------------------------------------
+// let DecoyOAuthClientIDs = dynamic(["svc-partner-sync-canary", "legacy-billing-bridge", "00000000-0000-0000-0000-000000000099"]);
+// union isfuzzy=true
+// (
+//     AADServicePrincipalSignInLogs
+//     | where AppId in~ (DecoyOAuthClientIDs) or ServicePrincipalName in~ (DecoyOAuthClientIDs)
+//     | project TimeGenerated, IdP = "EntraID", AppId, Principal = ServicePrincipalName, IPAddress, ResultType, ResultDescription
+// ),
+// (
+//     Syslog
+//     | where ProcessName has_any ("keycloak", "forgerock", "openam")
+//     | where SyslogMessage has_any (DecoyOAuthClientIDs)
+//     | project TimeGenerated, IdP = ProcessName, AppId = "", Principal = "", IPAddress = HostIP, ResultType = SeverityLevel, ResultDescription = SyslogMessage
+// );
